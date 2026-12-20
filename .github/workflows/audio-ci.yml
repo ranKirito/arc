@@ -1,0 +1,58 @@
+name: Audio CI
+
+on:
+  push:
+    paths:
+      - "audio/**"
+      - ".github/workflows/audio-ci.yml"
+  pull_request:
+    paths:
+      - "audio/**"
+      - ".github/workflows/audio-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: audio-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Audio on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest, ubuntu-latest]
+    defaults:
+      run:
+        working-directory: audio
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Linux audio dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libasound2-dev pkg-config
+
+      - name: Install stable Rust
+        run: rustup toolchain install stable --profile minimal --component 'rustfmt,clippy' --no-self-update
+
+      - name: Check formatting
+        if: runner.os == 'Linux'
+        run: cargo +stable fmt --all -- --check
+
+      - name: Build
+        run: cargo +stable build --locked --all-targets
+
+      - name: Test
+        run: cargo +stable test --locked
+
+      - name: Run Clippy
+        run: cargo +stable clippy --locked --all-targets -- -D warnings

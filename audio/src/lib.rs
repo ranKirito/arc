@@ -1,14 +1,21 @@
-pub fn add(left: u64, right: u64) -> u64 {
-    left + right
-}
+use anyhow::{Result, bail};
 
-#[cfg(test)]
-mod tests {
-    use super::*;
+pub mod devices;
+pub mod recording;
 
-    #[test]
-    fn it_works() {
-        let result = add(2, 2);
-        assert_eq!(result, 4);
+pub type Component<T> = (&'static str, fn(&mut T) -> Result<()>);
+
+/// Run each independent loader once, in order, and report all failures together.
+pub fn load_components<T>(state: &mut T, components: &[Component<T>]) -> Result<()> {
+    let mut failures = Vec::new();
+    for &(name, load) in components {
+        if let Err(error) = load(state) {
+            failures.push(format!("{name}: {error:#}"));
+        }
     }
+
+    if !failures.is_empty() {
+        bail!("Failed to load components:\n{}", failures.join("\n"));
+    }
+    Ok(())
 }

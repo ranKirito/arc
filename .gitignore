@@ -1,1 +1,26 @@
-/audio/target/
+# Rust build artifacts and formatter backups
+target/
+*.rs.bk
+
+# Local recordings and test media
+/audio/output/*
+!/audio/output/README.md
+test_sounds/
+*.[wW][aA][vV]
+*.[mM][pP]4
+
+# Local settings and logs
+.env
+.env.*
+!.env.example
+!.env.template
+*.log
+
+# macOS, Windows and editor files
+.DS_Store
+._*
+Thumbs.db
+Desktop.ini
+.idea/
+*.swp
+*.swo
